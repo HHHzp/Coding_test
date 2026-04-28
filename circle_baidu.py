@@ -30,31 +30,73 @@ def get_optimal_circle(points):
             distances.append(distance)
         Loss = sum(distances)
         return Loss
+    # 数值梯度算法
+    # def backward(x, y, r, detla = 1e-5):
+    #     loss = forward(x, y, r)
+    #     loss_x = forward(x+detla, y, r)
+    #     loss_y = forward(x, y+detla, r)
+    #     loss_r = forward(x, y, r+detla)
+    #     grad_x = (loss_x - loss) / detla
+    #     grad_y = (loss_y - loss) / detla
+    #     grad_r = (loss_r - loss) / detla
+    #     print((x, y, r), loss)
+    #     return grad_x, grad_y, grad_r
 
-    def backward(x, y, r, detla = 1e-5):
-        loss = forward(x, y, r)
-        loss_x = forward(x+detla, y, r)
-        loss_y = forward(x, y+detla, r)
-        loss_r = forward(x, y, r+detla)
-        grad_x = (loss_x - loss) / detla
-        grad_y = (loss_y - loss) / detla
-        grad_r = (loss_r - loss) / detla
-        print((x, y, r), loss)
+    # 解析梯度算法
+    def backward(x, y, r):
+        grad_x, grad_y, grad_r = 0, 0, 0
+        for px, py in points:
+            dist = sqrt((px - x)**2 + (py - y)**2)
+            if dist < 1e-12:
+                continue
+            diff = dist - r
+
+            if abs(diff) < 1e-12:
+                sgn = 0
+            elif diff > 0 :
+                sgn = 1
+            else:
+                sgn = -1
+            grad_x += sgn*(x-px)/dist
+            grad_y += sgn*(y-py)/dist
+            grad_r += sgn*(-1)
         return grad_x, grad_y, grad_r
     
-    cur_x = points[0][0]
-    cur_y = points[0][1]
+    # cur_x = points[0][0]
+    # cur_y = points[0][1]
+    # cur_r = 1
+    # learning_rate = 0.05
+    # epochs = 100
+    # learning_decay = 0.95
+    # for epoch in range(epochs):
+    #     grad_x, grad_y, grad_r = backward(cur_x, cur_y, cur_r)
+    #     cur_x -= learning_rate*grad_x
+    #     cur_y -= learning_rate*grad_y
+    #     cur_r -= learning_rate*grad_r
+    #     learning_rate *= learning_decay
+
+    cur_x = sum(p[0] for p in points) / n
+    cur_y = sum(p[1] for p in points) / n
     cur_r = 1
-    detla = 1e-5
-    learning_rate = 0.05
-    epochs = 1000
-    learning_decay = 0.95
-    for epoch in range(epochs):
-        grad_x, grad_y, grad_r = backward(cur_x, cur_y, cur_r, detla)
-        cur_x -= learning_rate*grad_x
-        cur_y -= learning_rate*grad_y
-        cur_r -= learning_rate*grad_r
-        learning_rate *= learning_decay
+    lr = 1
+    lr_decay = 0.6
+    eps = 1e-7
+    epoch = 0
+
+    while lr > eps:
+        grad_x, grad_y, grad_r = backward(cur_x, cur_y, cur_r)
+        next_x = cur_x - lr*grad_x
+        next_y = cur_y - lr*grad_y
+        next_r = cur_r - lr*grad_r
+
+        if forward(next_x, next_y, next_r) < forward(cur_x, cur_y, cur_r):
+            cur_x = next_x
+            cur_y = next_y
+            cur_r = next_r
+        else:
+            lr *= lr_decay
+        epoch += 1
+        print(epoch, (cur_x, cur_y, cur_r), forward(cur_x, cur_y, cur_r))
 
     best_x = cur_x
     best_y = cur_y
@@ -71,7 +113,7 @@ def gen_points():
     gt_x, gt_y = 5.0, 5.0  # 真实的圆心坐标
     gt_r = 3.0             # 真实的半径
     num_points = 50        # 生成 50 个点
-    noise_level = 0.3      # 噪声强度，模拟误差
+    noise_level = 0.001      # 噪声强度，模拟误差
 
     points = []
     for _ in range(num_points):
